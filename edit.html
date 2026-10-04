@@ -79,13 +79,6 @@
   .g-i{font-size:12.5px;padding-left:14px;position:relative;margin-bottom:3px;}
   .g-i:before{content:'✓';position:absolute;left:0;color:var(--gold);}
 
-  .gate{max-width:380px;margin:60px auto;background:var(--white);border:1px solid var(--line);
-        border-radius:14px;padding:28px 24px;text-align:center;}
-  .gate h2{font-size:17px;margin-bottom:6px;}
-  .gate p{font-size:13px;color:var(--muted);margin-bottom:16px;}
-  .gate input{text-align:center;letter-spacing:.1em;}
-  .gate button{width:100%;margin-top:12px;}
-  .gate .err{color:var(--bad);font-size:12.5px;margin-top:10px;}
   .hidden{display:none!important;}
   .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;background:var(--slate);color:#fff;
          padding:11px 18px;border-radius:10px;font-size:13px;z-index:50;max-width:90vw;}
@@ -94,19 +87,8 @@
 </head>
 <body>
 
-<!-- ── passphrase ────────────────────────────────────────────── -->
-<div id="gate" class="gate">
-  <h2>Look Lab Editor</h2>
-  <p>This page edits live prices. Type the studio passphrase.</p>
-  <input type="password" id="pin" autocomplete="current-password" placeholder="passphrase">
-  <button class="b1" id="go">Unlock</button>
-  <div class="err hidden" id="gate-err"></div>
-  <p class="note" style="margin-top:16px;">Not set up yet? In the Apps Script editor run
-    <code>setLookLabPin('something only you know')</code> once.</p>
-</div>
-
-<!-- ── the editor ────────────────────────────────────────────── -->
-<div id="app" class="hidden">
+<!-- ── the editor ── -->
+<div id="app">
   <div class="bar">
     <h1>✨ Look Lab Editor</h1>
     <span class="badge" id="src">loading…</span>
@@ -137,8 +119,6 @@
   "use strict";
 
   var URL_ = (typeof LOOKLAB_URL !== 'undefined' && LOOKLAB_URL) || '';
-  var TOKEN = '';           // the hour token, not the passphrase
-  var PIN = '';
   var HEAD = [];            // the tab's column headers, in order
   var ROWS = [];            // one object per row, keyed by header
   var SEL = -1, DIRTY = false;
@@ -166,19 +146,6 @@
     t.className = 'toast' + (bad ? ' bad' : ''); t.textContent = msg;
     document.body.appendChild(t);
     setTimeout(function () { t.remove(); }, bad ? 7000 : 3500);
-  }
-
-  // ── the hour token ───────────────────────────────────────────
-  // The passphrase never leaves this page. What travels is a hash of it
-  // plus the current hour, so a link captured from a log or a history is
-  // useless within the hour and the passphrase itself is nowhere in it.
-  function makeToken(pin) {
-    var bucket = Math.floor(Date.now() / 3600000);
-    var bytes = new TextEncoder().encode(pin + '|' + bucket);
-    return crypto.subtle.digest('SHA-256', bytes).then(function (buf) {
-      return Array.prototype.map.call(new Uint8Array(buf), function (b) {
-        return ('0' + b.toString(16)).slice(-2); }).join('');
-    });
   }
 
   // A save carries every column of every changed row. Put that in a URL and
@@ -214,40 +181,13 @@
     });
   }
 
-  // ── unlock ───────────────────────────────────────────────────
-  function unlock() {
-    var pin = $('pin').value;
-    if (!pin) return;
-    if (!window.crypto || !crypto.subtle) {
-      $('gate-err').textContent = 'This browser will not do the security step over an insecure ' +
-        'connection. Open the page over https.';
-      $('gate-err').classList.remove('hidden');
-      return;
-    }
-    $('go').disabled = true; $('go').textContent = 'Checking…';
-    makeToken(pin).then(function (tok) {
-      TOKEN = tok; PIN = pin;
-      return call('getLookLabRows', { token: tok });
-    }).then(function (r) {
-      $('go').disabled = false; $('go').textContent = 'Unlock';
-      if (!r || !r.ok) {
-        $('gate-err').textContent = (r && r.error) || 'Something went wrong.';
-        $('gate-err').classList.remove('hidden');
-        return;
-      }
-      HEAD = r.head; ROWS = r.rows;
-      try { sessionStorage.setItem('ll_pin', pin); } catch (e) {}
-      $('gate').classList.add('hidden'); $('app').classList.remove('hidden');
-      SEL = ROWS.length ? 0 : -1;
-      refreshSource(); draw();
-    });
-  }
-  $('go').addEventListener('click', unlock);
-  $('pin').addEventListener('keydown', function (e) { if (e.key === 'Enter') unlock(); });
-  try {
-    var saved = sessionStorage.getItem('ll_pin');
-    if (saved) { $('pin').value = saved; unlock(); }
-  } catch (e) {}
+  // ── load ─────────────────────────────────────────────────────
+  call('getLookLabRows').then(function (r) {
+    if (!r || !r.ok) { toast((r && r.error) || 'Could not load the Look Lab parts.', true); return; }
+    HEAD = r.head; ROWS = r.rows;
+    SEL = ROWS.length ? 0 : -1;
+    refreshSource(); draw();
+  });
 
   function refreshSource() {
     call('getLookLab').then(function (r) {
@@ -593,16 +533,12 @@
     if (!changed.length) { toast('Nothing has changed.'); return; }
 
     $('save').disabled = true; $('save').textContent = 'Saving…';
-    // Re-make the token: the page may have been open across an hour boundary.
-    makeToken(PIN).then(function (tok) {
-      TOKEN = tok;
-      var body = { action: 'saveLookLab', token: tok, rows: JSON.stringify(changed) };
-      return callPost(body).catch(function () { return null; }).then(function (r) {
-        // If the POST couldn't go through at all, try the old route. With only
-        // the changed rows it now fits in a URL in all but the largest edits.
-        if (r) return r;
-        return call('saveLookLab', body);
-      });
+    var body = { action: 'saveLookLab', rows: JSON.stringify(changed) };
+    callPost(body).catch(function () { return null; }).then(function (r) {
+      // If the POST couldn't go through at all, try the old route. With only
+      // the changed rows it now fits in a URL in all but the largest edits.
+      if (r) return r;
+      return call('saveLookLab', body);
     }).then(function (r) {
       $('save').disabled = false; $('save').textContent = '💾 Save all';
       if (!r || !r.ok) { toast((r && r.error) || 'Save failed.', true); return; }
@@ -620,7 +556,7 @@
 
   $('reload').addEventListener('click', function () {
     if (DIRTY && !confirm('Reload from the sheet and lose your unsaved changes?')) return;
-    call('getLookLabRows', { token: TOKEN }).then(function (r) {
+    call('getLookLabRows').then(function (r) {
       if (!r || !r.ok) { toast((r && r.error) || 'Could not reload.', true); return; }
       HEAD = r.head; ROWS = r.rows; TOUCHED = {};
       SEL = ROWS.length ? Math.min(SEL, ROWS.length - 1) : -1;
