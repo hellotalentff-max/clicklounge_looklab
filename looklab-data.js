@@ -144,7 +144,7 @@ function llNames(rule, moodId) {
 // ── 👗 the Premium Dress ───────────────────────────────────────
 // Each part says what it does about the gown, in its "Premium Dress" cell:
 //   included — comes with this part, free
-//   add-on   — offered, at the House of Roan rate
+//   add-on   — offered, at the gown's own rate from the dress system
 //   no       — don't offer a gown with this part at all
 // A mood saying "no" wins, because a mood can be one a gown makes no sense
 // with. Otherwise the session decides, and the default is to offer it.
@@ -490,6 +490,7 @@ function buildInclusions(opts) {
   var extraDefs= opts.extraDefs|| [];     // the EXTRAS table
   var gown     = opts.gown     || '';     // a gown name, if one was picked
   var gownFree = !!opts.gownFree;
+  var gownBrand= opts.gownBrand || '';      // House of Roan, Serra … from the dress system
   // An explicit per-session figure for this mood's extra minutes, or null to
   // let its bullets speak for themselves as they always have. Worked out by
   // moodMinutesOverride() and passed in, so the summary and the calendar slot
@@ -671,7 +672,7 @@ function buildInclusions(opts) {
   takeHome.forEach(function (b) { home.push(b); });
   group('What you take home', home);
 
-  if (gown) group('Your gown', [gown + (gownFree ? ' — included' : '') + ' (House of Roan)']);
+  if (gown) group('Your gown', [gown + (gownFree ? ' — included' : '') + (gownBrand ? ' (' + gownBrand + ')' : '')]);
   group('Added on', addOns);
 
   return { groups: groups, counts: n, flags: has, frame: frame8x24 };

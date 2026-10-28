@@ -145,7 +145,7 @@
   .modal-title { font-family: 'Poppins', sans-serif; font-size: 19px; margin: 8px 0 20px; font-weight: 600; color: var(--slate); }
   .modal-note { font-size: 12px; color: var(--muted); line-height: 1.55; margin-bottom: 18px; }
 
-  /* 👗 House of Roan gowns */
+  /* 👗 Gowns (House of Roan & Serra) */
   .gown-card { display: flex; gap: 18px; align-items: center; border: 1px solid var(--border); border-radius: 14px; padding: 18px; background: linear-gradient(135deg, #fdf5f1 0%, var(--white) 60%); box-shadow: 0 2px 8px rgba(47,79,79,.06); flex-wrap: wrap; }
   .gown-card--on { border-color: var(--teal); box-shadow: 0 0 0 1px var(--teal); }
   .gown-thumb { width: 84px; aspect-ratio: 4/5; border-radius: 10px; overflow: hidden; background: linear-gradient(160deg,#fdf0ee,#f5dcd8); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 30px; color: #c5a436; }
@@ -171,6 +171,7 @@
   .gown-tile .gown-thumb { width: 100%; border-radius: 0; }
   .gown-meta { padding: 8px 10px 10px; }
   .gown-meta b { display: block; font-size: 13px; color: var(--slate); }
+  .gown-meta .gown-brand { display: block; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted, #6b8c8c); margin-top: 1px; }
   .gown-price { font-size: 12px; font-weight: 700; color: var(--gold); }
   .gown-price--free { color: var(--teal); }
   .gown-badge { display: inline-block; margin-top: 4px; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; }
@@ -263,7 +264,7 @@
 
 
 
-  // 👗 House of Roan gowns — live list, prices and availability from the dress system
+  // 👗 Gowns (House of Roan & Serra) — live list, prices and availability from the dress system
   var DRESS_API  = 'https://script.google.com/macros/s/AKfycbzxb4jzWZ8IWijNr-q63t-n4pZUu7QOlsPDFCHHk_CXjIjD8EIu2eGWfoGPQIo4z6eT/exec';
   var DRESS_SITE = 'https://hellotalentff-max.github.io/hordr-dresses/';
   var MESSENGER  = 'https://m.me/clicklounge.studio';
@@ -315,7 +316,7 @@
   }
 
   // ---- 👗 gown helpers ----
-  // Which House of Roan rate card applies. A build whose gown is included
+  // Which gown rate card applies. A build whose gown is included
   // is on the Prestige card; everything else pays the photographer rate.
   function dressCo() { return gownIncluded(state.session, state.mood) ? 'CLS Prestige' : 'CLS Photographer'; }
   function dressSlug(n) { return String(n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
@@ -386,7 +387,8 @@
   }
   function dressMessage(sessionName) {
     var d = state.dress, rate = dressRateOf(pickedDress());
-    return 'Hi ClickLounge Studio! I\'d like to book the House of Roan gown "' + d.name + '" at the Look Lab (' +
+    var pd = pickedDress(), brand = pd && pd.brand ? pd.brand + ' ' : '';
+    return 'Hi ClickLounge Studio! I\'d like to book the ' + brand + 'gown "' + d.name + '" at the Look Lab (' +
       sessionName + ' session · ' + (rate === 0 ? 'gown included with Prestige' : 'Premium Dress add-on ' + fmt(rate)) + '). ' +
       (state.dressDate ? 'My shoot date: ' + fmtDay(state.dressDate) + '.' : 'I\'ll choose my shoot date on the booking page.') + ' Thank you!';
   }
@@ -486,7 +488,7 @@
       return tileHTML(x, s.keepsake === x.id, label, 'pick-keepsake', x.bullets);
     }).join('');
 
-    // ---- Step 3: Gown (House of Roan) ----
+    // ---- Step 3: Gown (House of Roan & Serra) ----
     var isPrestige = s.session === 'Prestige';
     var gownAllowed = gownOK(s.session, s.mood);
     var gownNow = gownAllowed ? pickedDress() : null;
@@ -501,10 +503,10 @@
           (gownNow
             ? '<div class="gown-name">' + esc(gownNow.name) + ' &middot; ' + (dressRateOf(gownNow) === 0 ? 'Included' : '+' + fmt(dressRateOf(gownNow))) + '</div>' +
               '<p class="gown-copy">' + (s.dressDate ? 'Available on ' + esc(fmtDay(s.dressDate)) + '. ' : '') + 'Send us a message to reserve it for your shoot.</p>'
-            : '<div class="gown-name">' + (isPrestige ? 'Your gown is included' : 'Add a House of Roan gown') + '</div>' +
+            : '<div class="gown-name">' + (isPrestige ? 'Your gown is included' : 'Add a premium gown') + '</div>' +
               '<p class="gown-copy">' + (isPrestige
-                ? 'Choose any available gown from the House of Roan collection &mdash; no extra charge.'
-                : 'Optional. Wear a premium House of Roan gown for your shoot, ' + fromLabel + '.') + '</p>') +
+                ? 'Choose any available gown from the House of Roan and Serra collections &mdash; no extra charge.'
+                : 'Optional. Wear a premium House of Roan or Serra gown for your shoot, ' + fromLabel + '.') + '</p>') +
         '</div>' +
         '<div class="gown-actions">' +
           (gownNow
@@ -528,7 +530,7 @@
         var on = gownNow && gownNow.name === d.name;
         return '<button type="button" class="gown-tile ' + (on ? 'gown-tile--on' : '') + '" data-action="pick-dress" data-id="' + esc(d.name) + '"' + (taken ? ' disabled' : '') + '>' +
           '<div class="gown-thumb">' + gownImg(d) + '</div>' +
-          '<div class="gown-meta"><b>' + esc(d.name) + '</b>' +
+          '<div class="gown-meta"><b>' + esc(d.name) + '</b>' + (d.brand ? '<small class="gown-brand">' + esc(d.brand) + '</small>' : '') +
             '<span class="gown-price ' + (rate === 0 ? 'gown-price--free' : '') + '">' + (rate === 0 ? 'Included' : rate == null ? '' : '+' + fmt(rate)) + '</span>' +
             (a ? '<br><span class="gown-badge ' + (taken ? 'gown-badge--no' : 'gown-badge--ok') + '">' + (taken ? 'Booked' + (a.nextFreeFrom ? ' · free ' + esc(fmtDay(a.nextFreeFrom).replace(/, \d{4}$/, '')) : '') : 'Available') + '</span>' : '') +
           '</div></button>';
@@ -538,7 +540,7 @@
         '<div class="modal-overlay" data-action="close-dresses-overlay">' +
           '<div class="modal-card gown-modal" role="dialog" aria-modal="true" aria-label="Choose a gown">' +
             '<button type="button" class="modal-close" aria-label="Close" data-action="close-dresses">&times;</button>' +
-            '<div class="modal-eyebrow">House of Roan &times; ClickLounge Studio</div>' +
+            '<div class="modal-eyebrow">House of Roan &amp; Serra &times; ClickLounge Studio</div>' +
             '<h3 class="modal-title" style="margin-bottom:8px;">' + (isPrestige ? 'Choose your included gown' : 'Premium dresses &middot; Package add-on') + '</h3>' +
             '<div class="gown-bar"><label for="gown-date"><b style="color:var(--slate);">Your shoot date</b> &mdash; see which gowns are free</label>' +
               '<input type="date" id="gown-date" min="' + today + '" value="' + esc(s.dressDate) + '">' +
@@ -579,7 +581,7 @@
     var total = curSession.price + moodPriceRaw + keepsakePriceRaw;
     var gown = gownAllowed ? pickedDress() : null, gownRate = gown ? dressRateOf(gown) : 0;
     if (gown) {
-      lineItems.push({ label: 'Gown: ' + gown.name + ' (House of Roan)', priceLabel: gownRate === 0 ? 'Included' : '+' + fmt(gownRate) });
+      lineItems.push({ label: 'Gown: ' + gown.name + (gown.brand ? ' (' + gown.brand + ')' : ''), priceLabel: gownRate === 0 ? 'Included' : '+' + fmt(gownRate) });
       total += gownRate;
     }
     var extraNames = [];
@@ -598,7 +600,7 @@
       session: curSession, mood: curMood, keepsake: curKeepsake,
       extras: s.extras, extraDefs: EXTRAS,
       moodMinutes: moodMinutesOverride(s.session, s.mood),
-      gown: gown ? gown.name : '', gownFree: gown ? gownRate === 0 : false
+      gown: gown ? gown.name : '', gownBrand: gown ? (gown.brand || '') : '', gownFree: gown ? gownRate === 0 : false
     });
     var inclHTML = incl.groups.map(function (grp) {
       return '<div class="incl-group">' +
@@ -648,7 +650,7 @@
       '&k=' + encodeURIComponent(s.keepsake) +
       (Object.keys(s.extras).filter(function (k) { return s.extras[k]; }).length
         ? '&x=' + encodeURIComponent(Object.keys(s.extras).filter(function (k) { return s.extras[k]; }).join(',')) : '') +
-      (gown ? '&g=' + encodeURIComponent(gown.name) : '');
+      (gown ? '&g=' + encodeURIComponent(gown.name) + (gown.brand ? '&gb=' + encodeURIComponent(gown.brand) : '') : '');
     // Work out the folder this page sits in, whether it was opened as
     // ".../clicklounge_looklab/", ".../index.html", or without the trailing
     // slash — all three have to produce the same client link.
@@ -694,8 +696,8 @@
                     '<div class="step-eyebrow">Step 03</div>' +
                     '<h3 class="step-title">' + (isPrestige ? 'Choose Your Gown' : 'Add a Gown') + '</h3>' +
                     '<p class="step-copy">' + (isPrestige
-                      ? 'Your Prestige look includes a House of Roan gown &mdash; pick one of the available dresses.'
-                      : 'Complete the look with a House of Roan gown, charged as a package add-on.') + '</p>' +
+                      ? 'Your Prestige look includes a House of Roan or Serra gown &mdash; pick one of the available dresses.'
+                      : 'Complete the look with a House of Roan or Serra gown, charged as a package add-on.') + '</p>' +
                     gownStep +
                   '</div>'
                 : '') +

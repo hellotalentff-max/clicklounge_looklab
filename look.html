@@ -88,6 +88,7 @@
     var mood     = param('m') === 'double' ? DOUBLE : byId(MOODS, param('m'));
     var keepsake = byId(KEEPSAKES, param('k'));
     var gown     = param('g');
+    var gownBrand= param('gb');
     var forWhom  = param('n');
 
     // A link that doesn't name all three choices can't be turned into an
@@ -117,7 +118,7 @@
     // dress system, so a shared link shows it as included rather than quoting
     // a number that might have moved since the link was sent.
     var gownFree = !!gown && gownIncluded(session.id, mood.id);
-    if (gown) lines.push({ l: 'Gown: ' + gown + ' (House of Roan)', v: gownFree ? 'Included' : 'Quoted separately' });
+    if (gown) lines.push({ l: 'Gown: ' + gown + (gownBrand ? ' (' + gownBrand + ')' : ''), v: gownFree ? 'Included' : 'Quoted separately' });
     EXTRAS.forEach(function (x) {
       if (!picked[x.key]) return;
       lines.push({ l: x.name, v: '+' + fmt(x.price) });
@@ -126,7 +127,7 @@
 
     var incl = buildInclusions({
       session: session, mood: mood, keepsake: keepsake,
-      extras: picked, extraDefs: EXTRAS, gown: gown, gownFree: gownFree,
+      extras: picked, extraDefs: EXTRAS, gown: gown, gownBrand: gownBrand, gownFree: gownFree,
       moodMinutes: moodMinutesOverride(session.id, mood.id)
     });
 
@@ -159,7 +160,7 @@
         '</div></details>' +
         '<a class="cta" href="' + bookHref + '">Book This Look &rarr;</a>' +
         '<p class="note">Prices in Philippine Peso (&#8369;). Edited photos have a 5&ndash;7 business day lead time.' +
-        (gown && !gownFree ? ' Your gown is quoted separately by House of Roan.' : '') + '</p>' +
+        (gown && !gownFree ? ' Your gown is quoted separately.' : '') + '</p>' +
       '</div>' +
       '<div class="foot">Questions? Message us and we\'ll walk you through it.<br>' +
         '<a href="./">Build a different look &rarr;</a></div>' +
