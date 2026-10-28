@@ -4,7 +4,7 @@
 //  Sessions, moods, keepsakes, add-ons, their prices, and the logic that
 //  turns a build into a list of what the client gets.
 //
-//  Shared by BOTH pages — the builder (index.html) and the summary a client
+//  Shared by BOTH pages — the builder (builder.html) and the summary a client
 //  is sent (look.html). Deliberately one file: a second copy of a price is a
 //  price that will eventually disagree with itself, and a client reading one
 //  number while the studio quotes another is the worst version of that.
