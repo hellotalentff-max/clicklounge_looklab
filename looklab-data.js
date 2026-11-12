@@ -213,12 +213,23 @@ function keepsakePrice(sessionId, keepsakeId, moodId) {
 // Which keepsakes to offer for a given mood. Twofold already includes the
 // Mini Keepsake and the 8×24, so offering them again would be selling the
 // client something they have.
-function keepsakeOptions(moodId) {
+// Pass the session too: a "Not With" cell can name a session as well as a mood
+// ("Standard" on the Digital keepsake: Standard gets its 10 best shots, and all
+// the digital copies are an add-on).
+function keepsakeOptions(moodId, sessionId) {
   return KEEPSAKES.filter(function (k) {
     if (k.onlyWith) return llNames(k.onlyWith, moodId);
-    if (k.notWith && llNames(k.notWith, moodId)) return false;
+    if (k.notWith && (llNames(k.notWith, moodId) || llSessionNamed(k.notWith, sessionId))) return false;
     return true;
   });
+}
+function llSessionNamed(rule, sessionId) {
+  if (!rule || !sessionId) return false;
+  var s = llFind(SESSIONS, sessionId), want = String(rule).trim().toLowerCase();
+  return want === String(sessionId).toLowerCase() || (!!s && want === String(s.name || '').toLowerCase());
+}
+function keepsakeOffered(keepsakeId, sessionId, moodId) {
+  return keepsakeOptions(moodId, sessionId).some(function (k) { return k.id === keepsakeId; });
 }
 
 function extraPrice(key) { var x = llFind2(EXTRAS, key); return x ? (x.price || 0) : 0; }
@@ -664,6 +675,10 @@ function buildInclusions(opts) {
   group('Your look', look);
   group('Hair & makeup', [hmu]);
 
+  // A session's own take-home lines ("10 best shots" on Standard). The 8×24 and the Mini
+  // Keepsake already have their own line below, so they aren't repeated.
+  if (session) (session.prints || []).forEach(function (b) { if (!/8\s*[×x]\s*24|mini\s*keepsake/i.test(b)) once(takeHome, b); });
+
   var home = [];
   if (n.edits)   home.push(n.edits + ' professionally edited photo' + (n.edits === 1 ? '' : 's'));
   if (has.digital) home.push('All your digital copies');
@@ -692,6 +707,7 @@ if (typeof module !== 'undefined') module.exports = {
   partBullets: partBullets, llRenderBullets: llRenderBullets, llHasFields: llHasFields,
   moodMinutes: moodMinutes, moodMinutesOverride: moodMinutesOverride,
   dressRule: dressRule, gownIncluded: gownIncluded, gownOffered: gownOffered,
+  keepsakeOffered: keepsakeOffered,
   buildInclusions: buildInclusions, keepsakePrice: keepsakePrice,
   keepsakeOptions: keepsakeOptions, slotMinutes: slotMinutes,
   extraPrice: extraPrice, extraMins: extraMins, llValid: llValid,

@@ -310,7 +310,8 @@
     // place to forget.
     var sess = SESSIONS.filter(function (x) { return x.id === session; })[0];
     var moodObj = mood === 'double' ? DOUBLE : MOODS.filter(function (x) { return x.id === mood; })[0];
-    var total = (sess ? sess.price : 0) + (moodObj ? moodObj.price : 0) + keepsakePrice(session, keepsake, mood);
+    var kOk = keepsake && keepsakeOffered(keepsake, session, mood);   // Standard has no Digital keepsake
+    var total = (sess ? sess.price : 0) + (moodObj ? moodObj.price : 0) + (kOk ? keepsakePrice(session, keepsake, mood) : 0);
     Object.keys(extras || {}).forEach(function (k) { if (extras[k]) total += extraPrice(k); });
     return total;
   }
@@ -482,7 +483,11 @@
       '</button>';
 
     // ---- Step 4: Keepsake ----
-    var keepsakeTiles = keepsakeOptions(s.mood).map(function (x) {
+    var keepOpts = keepsakeOptions(s.mood, s.session);
+    var noFree = !keepOpts.some(function (x) { return keepsakePrice(s.session, x.id, s.mood) === 0; });
+    var keepsakeTiles = (noFree ? tileHTML({ id: 'none', emoji: '📸', name: 'No keepsake', sub: 'Your 10 best shots come with the session' },
+                                           !keepsakeOffered(s.keepsake, s.session, s.mood), 'Included', 'pick-keepsake', null) : '') +
+      keepOpts.map(function (x) {
       var price = keepsakePrice(s.session, x.id, s.mood);
       var label = price === 0 ? (x.id === 'wall' && s.mood === 'double' ? 'Included with Twofold' : 'Included') : '+' + fmt(price);
       return tileHTML(x, s.keepsake === x.id, label, 'pick-keepsake', x.bullets);
@@ -558,7 +563,8 @@
     }
 
     // ---- Add-ons ----
-    var extraChips = EXTRAS.map(function (x) {
+    var hasDigital = !!(KEEPSAKES.filter(function (x) { return x.id === s.keepsake; })[0] || {}).digital && keepsakeOffered(s.keepsake, s.session, s.mood);
+    var extraChips = EXTRAS.filter(function (x) { return !(hasDigital && /digital/i.test(x.key + ' ' + x.name)); }).map(function (x) {
       var active = !!s.extras[x.key];
       return '' +
         '<button type="button" class="chip ' + (active ? 'chip--active' : '') + '" aria-pressed="' + (active ? 'true' : 'false') + '" data-action="toggle-extra" data-id="' + x.key + '">' +
@@ -569,15 +575,15 @@
     // ---- Summary ----
     var curSession = SESSIONS.filter(function (x) { return x.id === s.session; })[0];
     var curMood = s.mood === 'double' ? DOUBLE : MOODS.filter(function (x) { return x.id === s.mood; })[0];
-    var curKeepsake = KEEPSAKES.filter(function (x) { return x.id === s.keepsake; })[0];
-    var keepsakePriceRaw = keepsakePrice(s.session, s.keepsake, s.mood);
+    var curKeepsake = keepsakeOffered(s.keepsake, s.session, s.mood) ? KEEPSAKES.filter(function (x) { return x.id === s.keepsake; })[0] : null;
+    var keepsakePriceRaw = curKeepsake ? keepsakePrice(s.session, s.keepsake, s.mood) : 0;
     var moodPriceRaw = s.mood === 'double' ? DOUBLE.price : curMood.price;
 
     var lineItems = [
       { label: curSession.name + ' Session', priceLabel: fmt(curSession.price) },
-      { label: curMood.name, priceLabel: moodPriceRaw === 0 ? 'Included' : '+' + fmt(moodPriceRaw) },
-      { label: curKeepsake.name, priceLabel: keepsakePriceRaw === 0 ? 'Included' : '+' + fmt(keepsakePriceRaw) }
+      { label: curMood.name, priceLabel: moodPriceRaw === 0 ? 'Included' : '+' + fmt(moodPriceRaw) }
     ];
+    if (curKeepsake) lineItems.push({ label: curKeepsake.name, priceLabel: keepsakePriceRaw === 0 ? 'Included' : '+' + fmt(keepsakePriceRaw) });
     var total = curSession.price + moodPriceRaw + keepsakePriceRaw;
     var gown = gownAllowed ? pickedDress() : null, gownRate = gown ? dressRateOf(gown) : 0;
     if (gown) {
@@ -586,7 +592,7 @@
     }
     var extraNames = [];
     EXTRAS.forEach(function (x) {
-      if (s.extras[x.key]) { lineItems.push({ label: x.name, priceLabel: '+' + fmt(x.price) }); total += x.price; extraNames.push(x.name); }
+      if (s.extras[x.key] && !(hasDigital && /digital/i.test(x.key + ' ' + x.name))) { lineItems.push({ label: x.name, priceLabel: '+' + fmt(x.price) }); total += x.price; extraNames.push(x.name); }
     });
 
     var summaryLinesHTML = lineItems.map(function (li) {
@@ -597,7 +603,7 @@
     // up. This is the part that is hard to say out loud: three cards each
     // promising "+2 edited photos" is not an answer to "so what do I get?"
     var incl = buildInclusions({
-      session: curSession, mood: curMood, keepsake: curKeepsake,
+      session: curSession, mood: curMood, keepsake: curKeepsake || null,
       extras: s.extras, extraDefs: EXTRAS,
       moodMinutes: moodMinutesOverride(s.session, s.mood),
       gown: gown ? gown.name : '', gownBrand: gown ? (gown.brand || '') : '', gownFree: gown ? gownRate === 0 : false
@@ -640,7 +646,7 @@
     // itself (as this used to have) truncates the package and garbles the
     // extracted client name, which is why bookings weren't showing up
     // correctly in Pending Payments. Use a colon here instead.
-    var pkgLabel = 'The Look Lab: ' + curSession.name + ' + ' + curMood.name + ' + ' + curKeepsake.name;
+    var pkgLabel = 'The Look Lab: ' + curSession.name + ' + ' + curMood.name + (curKeepsake ? ' + ' + curKeepsake.name : '');
     var pkgDesc = extraNames.length ? ('+' + extraNames.map(function (n) { return n.replace(/^\+/, ''); }).join(', +')) : '';
     if (gown) pkgDesc = (pkgDesc ? pkgDesc + ' · ' : '') + 'Gown: ' + gown.name + (gownRate ? ' (+' + fmt(gownRate) + ')' : ' (included)');
     // A link the client can open: the same three choices, plus extras and
@@ -718,7 +724,7 @@
             '<aside class="summary" id="summary">' +
               '<div class="summary-eyebrow">Your Build</div>' +
               '<h3 class="summary-title">Your Look</h3>' +
-              '<div class="summary-pkg">' + esc(curSession.name) + ' + ' + esc(curMood.name) + ' + ' + esc(curKeepsake.name) + '</div>' +
+              '<div class="summary-pkg">' + esc(curSession.name) + ' + ' + esc(curMood.name) + (curKeepsake ? ' + ' + esc(curKeepsake.name) : '') + '</div>' +
               '<div class="incl">' + inclHTML + '</div>' +
               priceFoldHTML +
               '<div class="summary-total"><span>Total</span><span>' + fmt(total) + '</span></div>' +
@@ -795,7 +801,9 @@
     switch (action) {
       case 'pick-session': {
         var wasPrestige = state.session === 'Prestige';
-        setState({ session: id, activePersona: null, dress: gownOK(id, state.mood) ? state.dress : null });
+        var ks = state.keepsake;
+        if (ks === 'none' && keepsakeOffered('digital', id, state.mood)) ks = 'digital';
+        setState({ session: id, keepsake: ks, activePersona: null, dress: gownOK(id, state.mood) ? state.dress : null });
         if (wasPrestige !== (id === 'Prestige') && state.dressDate) loadAvailability();   // price & rules differ per package
         break;
       }
