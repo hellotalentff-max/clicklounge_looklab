@@ -332,6 +332,14 @@
     img.parentNode.textContent = img.alt.charAt(0);
   };
   function gownImg(d) { return '<img src="' + esc(dressPhoto(d)) + '" alt="' + esc(d.name) + '" loading="lazy" onerror="gownImgFail(this)">'; }
+  function serraPrice(d){   // Serra gowns: client price = Serra's rental rate + ₱170 (0 = included stays free)
+    if (d && !d._serra && /^serra$/i.test(String(d.brand || '').trim())) {
+      d._serra = 1;
+      if (d.rate > 0) d.rate += 170;
+      if (d.photographerRate > 0) d.photographerRate += 170;
+    }
+    return d;
+  }
   function dressRateOf(d) {
     if (!d) return 0;
     if (gownIncluded(state.session, state.mood)) return 0;                         // the part includes the gown
@@ -368,7 +376,7 @@
     setState({ dressLoading: true, dressErr: '' });
     dressFetch(DRESS_API + '?action=dresses').then(function (data) { var j = { ok: true, data: data };
       if (!j.ok) throw new Error(j.error);
-      setState({ dressList: j.data, dressLoading: false });
+      setState({ dressList: j.data.map(serraPrice), dressLoading: false });
       if (state.dressDate) loadAvailability();
     }).catch(function (e) { setState({ dressLoading: false, dressErr: (e && e.message) || 'We couldn\'t load the gowns right now. Message us and we\'ll send the list.' }); });
   }
@@ -380,7 +388,7 @@
       .then(function (data) { var j = { ok: true, data: data };
         if (date !== state.dressDate) return;                                       // client changed the date meanwhile
         if (!j.ok) throw new Error(j.error);
-        var patch = { dressAvail: j.data.dresses, dressLoading: false, dressErr: '' };
+        var patch = { dressAvail: j.data.dresses.map(serraPrice), dressLoading: false, dressErr: '' };
         var cur = state.dress && j.data.dresses.filter(function (x) { return x.name === state.dress.name; })[0];
         if (cur && cur.status !== 'Available') patch.dress = null;                   // their pick is taken that day
         setState(patch);
