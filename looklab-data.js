@@ -161,8 +161,8 @@ function moodOutfitChoice(mood) {
   if (!mood) return '';
   var key = String(mood.id || '').toLowerCase() + ' ' + String(mood.name || '').toLowerCase();
   if (/twofold|double/.test(key)) return '-';   // Twofold: no free Premium Dress line at all
-  if (/coat ?code/.test(key)) return 'Bodysuit and stockings OR 1 Premium Dress';
-  if (/angelic/.test(key))    return 'White corset, skirt and stockings OR 1 Premium Dress';
+  if (/coat ?code/.test(key)) return 'Bodysuit and stockings';
+  if (/angelic/.test(key))    return 'White corset, skirt and stockings';
   return '';
 }
 function gownIncluded(sessionId, moodId) { return dressRule(sessionId, moodId) === 'included'; }
@@ -673,8 +673,8 @@ function buildInclusions(opts) {
   // Premium Dress" line would say the same thing twice.
   if (gown) sessionExtra = sessionExtra.filter(function (b) { return !/premium dress/i.test(b); });
 
-  // Coat Code and Angelic Muse come with their own outfit, so the session's free
-  // Premium Dress line becomes a choice: the look's outfit OR a Premium Dress.
+  // Coat Code and Angelic Muse come with their own outfit, which replaces the session's free
+  // Premium Dress line (no gown with these looks; user rule 2026-12-10).
   var outfitAlt = moodOutfitChoice(mood);
   if (outfitAlt) sessionExtra = sessionExtra.map(function (b) {
     return /premium dress/i.test(b) && /free|use of|included/i.test(b) ? outfitAlt : b;
