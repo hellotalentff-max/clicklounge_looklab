@@ -148,10 +148,16 @@ function llNames(rule, moodId) {
 //   no       — don't offer a gown with this part at all
 // A mood saying "no" wins, because a mood can be one a gown makes no sense
 // with. Otherwise the session decides, and the default is to offer it.
+// The free Premium Dress with Prestige ends after 31 Dec 2026 (Manila time). From 1 Jan 2027
+// an "included" gown becomes a paid add-on and the "FREE use of 1 Premium Dress" line goes.
+var LL_FREE_GOWN_UNTIL = '2026-12-31';
+function llFreeGownNow() {
+  return new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10) <= LL_FREE_GOWN_UNTIL;
+}
 function dressRule(sessionId, moodId) {
   var m = llMood(moodId), s = llFind(SESSIONS, sessionId);
   if (m && m.dress === 'no') return 'no';
-  if (s && s.dress) return s.dress;
+  if (s && s.dress) return (s.dress === 'included' && !llFreeGownNow()) ? 'add-on' : s.dress;
   if (m && m.dress) return m.dress;
   return 'add-on';
 }
@@ -679,6 +685,7 @@ function buildInclusions(opts) {
   if (outfitAlt) sessionExtra = sessionExtra.map(function (b) {
     return /premium dress/i.test(b) && /free|use of|included/i.test(b) ? outfitAlt : b;
   }).filter(function (b) { return b !== '-'; });
+  if (!llFreeGownNow()) sessionExtra = sessionExtra.filter(function (b) { return !(/premium dress/i.test(b) && /free/i.test(b)); });
 
   var shoot = [];
   if (n.mins)    shoot.push(n.mins + '-' + minsPhrase);
@@ -725,7 +732,7 @@ if (typeof module !== 'undefined') module.exports = {
   moodMinutes: moodMinutes, moodMinutesOverride: moodMinutesOverride,
   dressRule: dressRule, gownIncluded: gownIncluded, gownOffered: gownOffered,
   keepsakeOffered: keepsakeOffered,
-  buildInclusions: buildInclusions, moodOutfitChoice: moodOutfitChoice, keepsakePrice: keepsakePrice,
+  buildInclusions: buildInclusions, moodOutfitChoice: moodOutfitChoice, llFreeGownNow: llFreeGownNow, keepsakePrice: keepsakePrice,
   keepsakeOptions: keepsakeOptions, slotMinutes: slotMinutes,
   extraPrice: extraPrice, extraMins: extraMins, llValid: llValid,
   applyLookLab: applyLookLab, LL_BUILTIN: LL_BUILTIN, fmt: fmt, esc: esc

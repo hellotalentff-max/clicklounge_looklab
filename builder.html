@@ -503,7 +503,7 @@
     }).join('');
 
     // ---- Step 3: Gown (House of Roan & Serra) ----
-    var isPrestige = s.session === 'Prestige';
+    var isPrestige = gownIncluded(s.session, s.mood);   // gown free with this pick (Prestige, until 31 Dec 2026)
     var gownAllowed = gownOK(s.session, s.mood);
     var gownNow = gownAllowed ? pickedDress() : null;
     var msgHref = gownNow ? MESSENGER + '?text=' + encodeURIComponent(dressMessage(SESSIONS.filter(function (x) { return x.id === s.session; })[0].name)) : '';
