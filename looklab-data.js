@@ -155,6 +155,15 @@ function dressRule(sessionId, moodId) {
   if (m && m.dress) return m.dress;
   return 'add-on';
 }
+// The look's own outfit, offered instead of the free Premium Dress (user rule 2026-12-10).
+function moodOutfitChoice(mood) {
+  if (!mood) return '';
+  var key = String(mood.id || '').toLowerCase() + ' ' + String(mood.name || '').toLowerCase();
+  if (/twofold|double/.test(key)) return '';
+  if (/coat ?code/.test(key)) return 'Bodysuit and stockings OR 1 Premium Dress';
+  if (/angelic/.test(key))    return 'White corset, skirt and stockings OR 1 Premium Dress';
+  return '';
+}
 function gownIncluded(sessionId, moodId) { return dressRule(sessionId, moodId) === 'included'; }
 function gownOffered(sessionId, moodId)  { return dressRule(sessionId, moodId) !== 'no'; }
 
@@ -663,6 +672,13 @@ function buildInclusions(opts) {
   // Premium Dress" line would say the same thing twice.
   if (gown) sessionExtra = sessionExtra.filter(function (b) { return !/premium dress/i.test(b); });
 
+  // Coat Code and Angelic Muse come with their own outfit, so the session's free
+  // Premium Dress line becomes a choice: the look's outfit OR a Premium Dress.
+  var outfitAlt = moodOutfitChoice(mood);
+  if (outfitAlt) sessionExtra = sessionExtra.map(function (b) {
+    return /premium dress/i.test(b) && /free|use of|included/i.test(b) ? outfitAlt : b;
+  });
+
   var shoot = [];
   if (n.mins)    shoot.push(n.mins + '-' + minsPhrase);
   if (has.unlimited) shoot.push('Unlimited shots');
@@ -708,7 +724,7 @@ if (typeof module !== 'undefined') module.exports = {
   moodMinutes: moodMinutes, moodMinutesOverride: moodMinutesOverride,
   dressRule: dressRule, gownIncluded: gownIncluded, gownOffered: gownOffered,
   keepsakeOffered: keepsakeOffered,
-  buildInclusions: buildInclusions, keepsakePrice: keepsakePrice,
+  buildInclusions: buildInclusions, moodOutfitChoice: moodOutfitChoice, keepsakePrice: keepsakePrice,
   keepsakeOptions: keepsakeOptions, slotMinutes: slotMinutes,
   extraPrice: extraPrice, extraMins: extraMins, llValid: llValid,
   applyLookLab: applyLookLab, LL_BUILTIN: LL_BUILTIN, fmt: fmt, esc: esc
