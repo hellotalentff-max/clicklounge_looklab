@@ -156,10 +156,11 @@ function dressRule(sessionId, moodId) {
   return 'add-on';
 }
 // The look's own outfit, offered instead of the free Premium Dress (user rule 2026-12-10).
+// '-' means drop the line (Twofold).
 function moodOutfitChoice(mood) {
   if (!mood) return '';
   var key = String(mood.id || '').toLowerCase() + ' ' + String(mood.name || '').toLowerCase();
-  if (/twofold|double/.test(key)) return '';
+  if (/twofold|double/.test(key)) return '-';   // Twofold: no free Premium Dress line at all
   if (/coat ?code/.test(key)) return 'Bodysuit and stockings OR 1 Premium Dress';
   if (/angelic/.test(key))    return 'White corset, skirt and stockings OR 1 Premium Dress';
   return '';
@@ -677,7 +678,7 @@ function buildInclusions(opts) {
   var outfitAlt = moodOutfitChoice(mood);
   if (outfitAlt) sessionExtra = sessionExtra.map(function (b) {
     return /premium dress/i.test(b) && /free|use of|included/i.test(b) ? outfitAlt : b;
-  });
+  }).filter(function (b) { return b !== '-'; });
 
   var shoot = [];
   if (n.mins)    shoot.push(n.mins + '-' + minsPhrase);
